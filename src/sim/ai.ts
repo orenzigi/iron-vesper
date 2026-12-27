@@ -1,4 +1,4 @@
-// Computer commander. Plays by the same fog of war and commands as a human; only Warlord gets an income bonus.
+// Computer commander. Plays by the same fog of war and commands as a human, but earns less from the same work (AI_INCOME).
 import { DEFS, TPS, sq } from './data.ts';
 import type { World, Ent, Cmd } from './world.ts';
 

@@ -7,7 +7,7 @@ import { View, TEAM_CSS } from './render/view.ts';
 import type { Net } from './net/client.ts';
 import type { Sound } from './audio/sound.ts';
 import { settings, save, el, esc, BARS } from './settings.ts';
-import { ADVANCED, BASIC, controls, hotkeyPage, keyOf, label, pressed, show, slotOf } from './keys.ts';
+import { ADVANCED, BASIC, controls, hotkeyPage, keyOf, label, pressed, show, slotOf, CAMERA } from './keys.ts';
 
 const SVG: Record<string, string> = {
   move: '<path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/>', gather: '<path d="M4 20L15 9M8 4c5 0 10 3 12 9M12 4l8 8"/>', cargo: '<path d="M12 3l6 7-6 11L6 10zM6 10h12M12 3v18"/>', adv: '<path d="M4 21V9l5 4V9l5 4V4h5v17zM8 17h2M13 17h2"/>', sword: '<path d="M20 3l-1 5L9 18l-3-3L16 4zM4 13l7 7M7 17l-4 4"/>', gun: '<path d="M2 9h15l5-1v4h-9l-2 3H8l-1 5H3l1-7H2z"/>', flag: '<path d="M6 22V3M6 4h13l-4 4 4 4H6"/>',
@@ -19,7 +19,7 @@ type Mode = null | { t: 'move' | 'attack' | 'patrol' | 'repair' | 'gather' | 'sc
 
 export class Game {
   w: World; v: View; me: number; net: Net | null; snd: Sound; icons: Record<string, string>; root: HTMLElement; done: (again: boolean) => void;
-  acc = 0; sum = 0; paused = false; over = false; raf = 0; last = 0; queued: Cmd[] = []; sel: number[] = []; sub = ''; mode: Mode = null; groups: number[][] = Array.from({ length: 10 }, () => []); mx = innerWidth / 2; my = innerHeight / 2; inside = false; drag: { x: number; y: number; on: boolean } | null = null; pan: { x: number; y: number } | null = null; keys = new Set<string>(); hudAt = 0; alert: { x: number; y: number } | null = null; lastGroup = [-1, 0]; click = { t: 0, id: 0 }; mini = false; idleI = 0; cams: ({ x: number; z: number; d: number } | null)[] = [null, null, null, null]; page = 0; queuing = false; btns: (Btn | undefined)[] = []; tipB: Btn | null = null; frames = 0; fpsAt = 0; dead = false; half = 0; sig = ''; showFps = false; attention = 0; stepMs = 0; ended = '';
+  acc = 0; sum = 0; paused = false; over = false; raf = 0; last = 0; queued: Cmd[] = []; sel: number[] = []; sub = ''; mode: Mode = null; groups: number[][] = Array.from({ length: 10 }, () => []); mx = innerWidth / 2; my = innerHeight / 2; inside = false; drag: { x: number; y: number; on: boolean } | null = null; pan: { x: number; y: number } | null = null; keys = new Set<string>(); held = new Set<string>(); hudAt = 0; alert: { x: number; y: number } | null = null; lastGroup = [-1, 0]; click = { t: 0, id: 0 }; mini = false; idleI = 0; cams: ({ x: number; z: number; d: number } | null)[] = [null, null, null, null]; page = 0; queuing = false; btns: (Btn | undefined)[] = []; tipB: Btn | null = null; frames = 0; fpsAt = 0; dead = false; half = 0; sig = ''; showFps = false; attention = 0; stepMs = 0; ended = '';
   $: Record<string, HTMLElement> = {}; mapBg!: HTMLCanvasElement; mctx!: CanvasRenderingContext2D; off: (() => void)[] = [];
 
   constructor(setup: Setup, me: number, net: Net | null, snd: Sound, icons: Record<string, string>, done: (again: boolean) => void) {
@@ -44,7 +44,7 @@ export class Game {
   }
   tick(c: { p: number; c: Cmd }[]) { this.w.tick(c); this.v.events(this.w.events); for (const e of this.w.events) this.note(e); }
   camera(dt: number) {
-    const v = this.v; let x = 0, y = 0; if (this.keys.has('ArrowLeft')) x--; if (this.keys.has('ArrowRight')) x++; if (this.keys.has('ArrowUp')) y--; if (this.keys.has('ArrowDown')) y++;
+    const v = this.v; let x = 0, y = 0; const held = (id: string) => this.held.has(keyOf(id)); if (held('left')) x--; if (held('right')) x++; if (held('up')) y--; if (held('down')) y++;
     if (settings.edge && this.inside && !this.drag?.on && !this.paused && document.hasFocus()) { const m = 6; if (this.mx <= m) x--; if (this.mx >= innerWidth - m - 1) x++; if (this.my <= m) y--; if (this.my >= innerHeight - m - 1) y++; }
     const s = v.dist * 1.15 * dt; v.tx += Math.sign(x) * s; v.tz += Math.sign(y) * s;
   }
@@ -143,7 +143,7 @@ export class Game {
   // ---------- input ----------
   bind() {
     const on = (t: EventTarget, k: string, f: (e: any) => void, o?: AddEventListenerOptions) => { t.addEventListener(k, f, o); this.off.push(() => t.removeEventListener(k, f, o)); }, st = this.v.gl.domElement;
-    on(window, 'resize', () => { this.v.resize(); }); on(window, 'blur', () => { this.keys.clear(); this.drag = null; this.pan = null; this.$.box.style.display = 'none'; }); on(window, 'contextmenu', e => e.preventDefault()); on(document, 'mouseleave', () => { this.inside = false; });
+    on(window, 'resize', () => { this.v.resize(); }); on(window, 'blur', () => { this.keys.clear(); this.held.clear(); this.drag = null; this.pan = null; this.$.box.style.display = 'none'; }); on(window, 'contextmenu', e => e.preventDefault()); on(document, 'mouseleave', () => { this.inside = false; });
     on(window, 'mousemove', (e: MouseEvent) => {
       this.inside = true; this.mx = e.clientX; this.my = e.clientY; this.onUi = e.target !== st; if (this.pan) { const k = this.v.dist / innerHeight * 1.05; this.v.tx -= (e.clientX - this.pan.x) * k; this.v.tz -= (e.clientY - this.pan.y) * k * 1.2; this.pan = { x: e.clientX, y: e.clientY }; }
       if (this.drag) { if (!this.drag.on && Math.hypot(e.clientX - this.drag.x, e.clientY - this.drag.y) > 5) this.drag.on = true; if (this.drag.on) Object.assign(this.$.box.style, { display: 'block', left: Math.min(this.drag.x, e.clientX) + 'px', top: Math.min(this.drag.y, e.clientY) + 'px', width: Math.abs(e.clientX - this.drag.x) + 'px', height: Math.abs(e.clientY - this.drag.y) + 'px' }); } if (this.mini) this.miniAt(e, true);
@@ -151,7 +151,7 @@ export class Game {
     on(st, 'mousedown', (e: MouseEvent) => { this.snd.start(); if (e.button === 1) { this.pan = { x: e.clientX, y: e.clientY }; e.preventDefault(); return; } const targeting = this.mode && this.mode.t !== 'menu'; if (e.button === 0) { if (targeting) { const g = this.v.ground(e.clientX, e.clientY); this.aim(g.x, g.y, this.v.pick(e.clientX, e.clientY), e.shiftKey); } else this.drag = { x: e.clientX, y: e.clientY, on: false }; } else if (e.button === 2) { if (this.mode) { this.setMode(null); return; } const g = this.v.ground(e.clientX, e.clientY); this.smart(g.x, g.y, this.v.pick(e.clientX, e.clientY), e.shiftKey); } });
     on(window, 'mouseup', (e: MouseEvent) => { if (e.button === 1) this.pan = null; this.mini = false; if (e.button === 0 && this.drag) { const d = this.drag; this.drag = null; this.$.box.style.display = 'none'; if (d.on) this.boxSelect(d.x, d.y, e.clientX, e.clientY, e.shiftKey); else this.clickAt(e.clientX, e.clientY, e.shiftKey, e.ctrlKey || e.metaKey); } });
     on(st, 'wheel', (e: WheelEvent) => { this.v.want *= Math.exp(Math.max(-60, Math.min(60, e.deltaY)) * 0.002); }, { passive: true });
-    on(window, 'keyup', (e: KeyboardEvent) => { this.keys.delete(e.key); if (e.key === 'Shift' && this.queuing) this.setMode(null); });
+    on(window, 'keyup', (e: KeyboardEvent) => { this.keys.delete(e.key); if (e.key === 'Meta') this.held.clear(); else this.held.delete(pressed(e)); /* macOS reports no key-up for letters released while Cmd is down */ if (e.key === 'Shift' && this.queuing) this.setMode(null); });
     on(window, 'keydown', (e: KeyboardEvent) => this.key(e));
     const mm = this.$.mm; on(mm, 'mousedown', (e: MouseEvent) => { if (e.button === 2) { const g = this.miniAt(e, false); this.smart(g.x, g.y, null, e.shiftKey); } else if (this.mode && this.mode.t !== 'menu' && this.mode.t !== 'build' && this.mode.t !== 'repair' && this.mode.t !== 'gather') { const g = this.miniAt(e, false); this.aim(g.x, g.y, null, e.shiftKey); } else { this.mini = true; this.miniAt(e, true); } });
   }
@@ -161,7 +161,7 @@ export class Game {
     const mod = e.ctrlKey || e.metaKey; if (/^Digit\d$/.test(e.code)) {
       const i = +e.code[5]; e.preventDefault(); if (mod) { this.groups[i] = this.mine().map(u => u.id); this.snd.ui('click'); } else if (e.shiftKey) this.groups[i] = [...new Set([...this.groups[i], ...this.mine().map(u => u.id)])]; else { const l = this.groups[i].filter(q => this.w.ents.has(q)); if (!l.length) return; const now = performance.now(); if (this.lastGroup[0] === i && now - this.lastGroup[1] < 350) this.centre(l); else this.set(l); this.lastGroup = [i, now]; } this.hudAt = 0; return;
     }
-    const k = pressed(e), is = (a: string) => keyOf(a) === k; for (let i = 0; i < 4; i++) if (is('cam' + (i + 1))) { e.preventDefault(); if (e.shiftKey || e.ctrlKey) this.saveCam(i); else this.goCam(i); return; } if (is('idle') || k === 'Backquote' && !ACTIONS_USE_TICK()) { e.preventDefault(); if (e.shiftKey || e.ctrlKey) this.idleAll(); else this.idle(); return; }
+    const k = pressed(e), is = (a: string) => keyOf(a) === k; if (CAMERA.some(is)) { e.preventDefault(); if (!mod) this.held.add(k); return; } for (let i = 0; i < 4; i++) if (is('cam' + (i + 1))) { e.preventDefault(); if (e.shiftKey || e.ctrlKey) this.saveCam(i); else this.goCam(i); return; } if (is('idle') || k === 'Backquote' && !ACTIONS_USE_TICK()) { e.preventDefault(); if (e.shiftKey || e.ctrlKey) this.idleAll(); else this.idle(); return; }
     if (mod) return;
     if (is('cancel')) { const b = this.btns.find(q => q?.act === 'cancel') ?? this.command().find(q => q.act === 'cancel'); if (this.mode) this.setMode(null); else if (b) this.press(b); else if (k === 'Escape') this.menu(true); return; } if (is('menu')) { this.menu(true); return; } if (is('army')) { this.army(); return; } if (is('fps')) { this.showFps = !this.showFps; return; } if (k === 'F11') return; if (is('alert')) { if (this.alert) this.look(this.alert.x, this.alert.y); return; }
     if (is('base')) { const h = this.w.blds.filter(b => b.owner === this.me && b.d.id === 'hq'); if (h.length) { const b = h[this.idleI++ % h.length]; this.look(b.x, b.y); this.set([b.id]); } return; } if (is('sub')) { const t = [...new Set(this.mine().map(u => u.d.id))]; this.sub = t[(t.indexOf(this.sub) + 1) % t.length] ?? ''; this.hudAt = 0; return; } if (k === 'Enter' && this.net) { this.chat(); return; } if (e.repeat && !this.mine().some(u => u.kind === 1)) return;
@@ -217,6 +217,7 @@ export class Game {
   private fogCv: HTMLCanvasElement | null = null; private fogImg: ImageData | null = null;
 
   menu(open: boolean) {
+    this.held.clear();
     this.$.veil?.remove(); delete this.$.veil; this.paused = open && !this.net; if (!open) return; const v = this.$.veil = el('div', 'veil'), d = el('div', 'dialog panel', `<h2>${this.net ? 'Menu' : 'Paused'}</h2><div class="list"></div>`), l = d.querySelector('.list')!; const b = (t: string, f: () => void) => { const x = el('button', '', t); x.addEventListener('click', f); l.append(x); };
     b('Resume', () => this.menu(false)); b('Controls', () => { d.innerHTML = '<h2>Controls</h2>' + controls(); const x = el('button', 'alt', 'Back'); x.addEventListener('click', () => this.menu(true)); d.append(x); }); b('Hotkeys', () => { d.replaceChildren(hotkeyPage(() => { this.sig = ''; this.menu(true); })); }); b(`Health bars: ${BARS[settings.bars].toLowerCase()}`, () => { settings.bars = (settings.bars + 1) % 3 as 0; save(); this.menu(true); }); b(`Edge scrolling: ${settings.edge ? 'on' : 'off'}`, () => { settings.edge = !settings.edge; save(); this.menu(true); }); if (this.pl.alive && !this.over) b('Surrender', () => { this.cmd({ k: 'surrender' }); this.menu(false); }); b(this.net?.hosting && this.w.winner < 0 ? 'Leave and end the match for everyone' : 'Leave match', () => { this.destroy(); this.done(false); }); v.append(d); this.root.append(v); v.tabIndex = -1;
   }

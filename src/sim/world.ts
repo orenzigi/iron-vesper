@@ -1,5 +1,5 @@
 // Deterministic simulation. Rules: no wall clock, no Math.random, no trigonometry, iterate in insertion order.
-import { DEFS, RESEARCH, TPS, sq, SUPPLY_MAX, CARRY_ALLOY, CARRY_FLUX, GATHER_TICKS_ALLOY, GATHER_TICKS_FLUX, SCAN_CD, SCAN_TIME, SCAN_R, QUEUE_MAX, RALLY_MAX, STANCE_TICKS } from './data.ts';
+import { DEFS, RESEARCH, TPS, sq, SUPPLY_MAX, AI_INCOME, CARRY_ALLOY, CARRY_FLUX, GATHER_TICKS_ALLOY, GATHER_TICKS_FLUX, SCAN_CD, SCAN_TIME, SCAN_R, QUEUE_MAX, RALLY_MAX, STANCE_TICKS } from './data.ts';
 import type { Def, Weapon, Tag } from './data.ts';
 import { buildMap } from './map.ts';
 import type { MapData } from './map.ts';
@@ -563,7 +563,7 @@ export class World {
       let hq: Ent | null = null, bd = Infinity; for (const b of this.blds) if (b.owner === u.owner && !b.dead && b.prog >= 1 && b.d.id === 'hq') { const d = this.d2(u, b); if (d < bd) { bd = d; hq = b; } }
       if (!hq) return;
       if (this.edge(u.x, u.y, hq) <= u.r + 0.35) {
-        const pl = this.players[u.owner], got = u.carry * (pl.ai === 4 ? 1.25 : 1); if (u.ckind) pl.flux += got; else pl.alloy += got; pl.stats.mined += u.carry; u.carry = 0; u.wt = 0;
+        const pl = this.players[u.owner], got = u.carry * AI_INCOME[pl.ai]; if (u.ckind) pl.flux += got; else pl.alloy += got; pl.stats.mined += u.carry; u.carry = 0; u.wt = 0;
         if (o.t === 'return') { this.next(u); if (!u.orders.length) { const l = this.ents.get(u.last); if (l && l.kind) u.orders = [this.ord('gather', { id: l.id })]; else this.resume(u); } }
         else if (u.orders.length > 1) this.next(u);
       } else this.beside(u, hq);

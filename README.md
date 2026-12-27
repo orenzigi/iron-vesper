@@ -32,7 +32,7 @@ If a player drops, the match pauses for up to 45 seconds while their game reconn
 
 ## Controls
 
-Hotkeys follow StarCraft II's standard layout and can be changed under Settings, Hotkeys, or in the match menu (F10). A grid layout is included.
+W, A, S and D move the camera. Other hotkeys follow StarCraft II except where it uses those four letters: attack is F, stop is X. Change any of them under Settings, Hotkeys, or in the match menu (F10), where you can also switch to StarCraft II's own letters or a grid layout, both with the arrow keys for the camera.
 
 - **Rally points:** select a structure and right-click. Shift adds more stops, and right-clicking the structure itself clears them.
 - **Queued orders:** hold Shift while giving orders. The route is drawn while the units are selected.
@@ -47,7 +47,7 @@ Hotkeys follow StarCraft II's standard layout and can be changed under Settings,
 | `src/render` | Three.js view and effects. `army.ts` and `works.ts` hold every model, built in code with the `forge.ts` kit |
 | `concepts` | Art review pages. With `npm run dev`, open `/concepts/game.html?v=infantry` (or `vehicles`, `air`, `base`, `melee`, `battle`, `icons`) |
 | `src/game.ts`, `src/main.ts` | Match input and HUD; menus and lobby |
-| `src/keys.ts` | Every hotkey and its place on the command card, StarCraft II defaults, and the hotkey editor |
+| `src/keys.ts` | Every hotkey and its place on the command card, the three layouts, and the hotkey editor |
 | `src/net`, `server` | Connections. `server/rooms.mjs` holds the room logic shared by the relay and the player who hosts |
 | `electron` | Desktop shell |
 

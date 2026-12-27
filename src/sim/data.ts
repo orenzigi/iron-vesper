@@ -97,6 +97,8 @@ const rl: Research[] = [
 export const RESEARCH: Record<string, Research> = Object.fromEntries(rl.map(r => [r.id, r]));
 
 export const SUPPLY_MAX = 200;
+/** Share of a human's income that each computer level earns from the same work. */
+export const AI_INCOME = [1, 0.75, 0.75, 0.75, 0.9375];
 export const CARRY_ALLOY = 5, CARRY_FLUX = 4;
 export const GATHER_TICKS_ALLOY = 40, GATHER_TICKS_FLUX = 30;
 export const SCAN_CD = 60, SCAN_TIME = 9, SCAN_R = 10;
