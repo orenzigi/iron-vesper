@@ -1,5 +1,7 @@
 // All balance data. Times are in seconds, distances in map cells.
 export const TPS = 20;
+/** Browsers may round ** differently, and one stray bit puts an online match out of sync. */
+export const sq = (v: number) => v * v;
 
 export type Tag = 'bio' | 'mech' | 'light' | 'armored' | 'air' | 'struct';
 

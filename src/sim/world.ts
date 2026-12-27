@@ -1,5 +1,5 @@
 // Deterministic simulation. Rules: no wall clock, no Math.random, no trigonometry, iterate in insertion order.
-import { DEFS, RESEARCH, TPS, SUPPLY_MAX, CARRY_ALLOY, CARRY_FLUX, GATHER_TICKS_ALLOY, GATHER_TICKS_FLUX, SCAN_CD, SCAN_TIME, SCAN_R, QUEUE_MAX, RALLY_MAX, STANCE_TICKS } from './data.ts';
+import { DEFS, RESEARCH, TPS, sq, SUPPLY_MAX, CARRY_ALLOY, CARRY_FLUX, GATHER_TICKS_ALLOY, GATHER_TICKS_FLUX, SCAN_CD, SCAN_TIME, SCAN_R, QUEUE_MAX, RALLY_MAX, STANCE_TICKS } from './data.ts';
 import type { Def, Weapon, Tag } from './data.ts';
 import { buildMap } from './map.ts';
 import type { MapData } from './map.ts';
@@ -178,7 +178,7 @@ export class World {
         const w = us.filter(u => u.d.worker); if (!w.length || !c.b || !DEFS[c.b] || DEFS[c.b].kind !== 'building' || this.lockReason(p, c.b)) return;
         // send the best placed worker: idle or carrying nothing first, then nearest
         const s = DEFS[c.b].size, X = Math.floor(c.x ?? 0), Y = Math.floor(c.y ?? 0); let b = w[0], bs = Infinity;
-        for (const u of w) { const v = Math.sqrt((u.x - X) ** 2 + (u.y - Y) ** 2) + (c.q ? u.orders.length * 12 : 0); if (v < bs) { bs = v; b = u; } }
+        for (const u of w) { const v = Math.sqrt(sq(u.x - X) + sq(u.y - Y)) + (c.q ? u.orders.length * 12 : 0); if (v < bs) { bs = v; b = u; } }
         push(b, this.ord('build', { x: X + s / 2, y: Y + s / 2, b: c.b, px: X, py: Y })); return;
       }
       if (t === 'move' || t === 'amove' || t === 'patrol') {
@@ -388,8 +388,8 @@ export class World {
       }
       tx = u.wx; ty = u.wy;
       if ((this.tickN + u.id) % 10 === 0) {
-        const m = (u.x - u.lx) ** 2 + (u.y - u.ly) ** 2; u.lx = u.x; u.ly = u.y;
-        if (m < (sp * 10 * 0.2) ** 2) u.stuck++; else u.stuck = 0;
+        const m = sq(u.x - u.lx) + sq(u.y - u.ly); u.lx = u.x; u.ly = u.y;
+        if (m < sq(sp * 10 * 0.2)) u.stuck++; else u.stuck = 0;
       }
     }
     let ex = tx - u.x, ey = ty - u.y; const L = Math.sqrt(ex * ex + ey * ey) || 1;
@@ -442,7 +442,7 @@ export class World {
       if (u.d.worker) { if (scan) this.idleWorker(u); return this.finish(u); }
       let t = this.target(u);
       if (scan) { const a = this.acquire(u, Math.max(reach() + 1.5, 7)); if (a && (!t || a !== t)) { t = a; u.tgt = a.id; } }
-      const gd = Math.sqrt((u.x - u.hx) ** 2 + (u.y - u.hy) ** 2);
+      const gd = Math.sqrt(sq(u.x - u.hx) + sq(u.y - u.hy));
       if (t && gd < 9) this.fight(u, t, true);
       else { if (t) u.tgt = 0; if (gd > 2.5) this.go(u, u.hx, u.hy, this.nav.cell(u.hx, u.hy), 1.5); }
       return this.finish(u);
@@ -481,7 +481,7 @@ export class World {
       case 'build': {
         const s = DEFS[o.b!].size;
         if (this.go(u, o.x, o.y, this.nav.cell(o.x, o.y), s / 2 + u.r + 0.8) || u.stuck > 6) {
-          if (u.stuck > 6 && this.d2(u, o) > (s / 2 + 4) ** 2) { this.next(u); break; }
+          if (u.stuck > 6 && this.d2(u, o) > sq(s / 2 + 4)) { this.next(u); break; }
           const cx = o.px!, cy = o.py!, site = this.blds.find(b => b.cx === cx && b.cy === cy && b.owner === u.owner && b.d.id === o.b);
           if (site) { u.orders[0] = this.ord('construct', { id: site.id }); break; }
           let foe = false; for (const e of this.near(o.x, o.y, s / 2 + 1, 1, this.qb)) if (!this.ally(u.owner, e.owner) && this.edge(e.x, e.y, { ...e, kind: 1, s, x: o.x, y: o.y } as Ent) < e.r) foe = true;
@@ -512,7 +512,7 @@ export class World {
   }
   private finish(u: Ent) { if (!u.moving) { u.vx *= 0.5; u.vy *= 0.5; } else this.face(u, u.vx, u.vy, u.d.large ? 0.16 : 0.3); }
   private arrive(u: Ent, o: Order): boolean {
-    const d = Math.sqrt((u.x - o.x) ** 2 + (u.y - o.y) ** 2);
+    const d = Math.sqrt(sq(u.x - o.x) + sq(u.y - o.y));
     const gc = d < 6 ? this.nav.cell(o.x, o.y) : o.gc ?? this.nav.cell(o.x, o.y);
     return this.go(u, o.x, o.y, gc, u.d.air ? 0.4 : 0.15) || (u.stuck >= 2 && d < 5) || u.stuck > 14;
   }
@@ -625,7 +625,7 @@ export class World {
       for (let g = 1; g < 6 && bs === Infinity; g++) for (let j = b.cy - g; j < b.cy + b.s + g; j++) for (let i = b.cx - g; i < b.cx + b.s + g; i++) {
         if (i > b.cx - g && i < b.cx + b.s + g - 1 && j > b.cy - g && j < b.cy + b.s + g - 1) continue;
         if (i < 0 || j < 0 || i >= n || j >= n || this.nav.block[j * n + i] || Math.abs(this.height[j * n + i] - this.h(b.x, b.y)) > 1) continue;
-        const s = (i + 0.5 - tx) ** 2 + (j + 0.5 - ty) ** 2; if (s < bs) { bs = s; x = i + 0.5; y = j + 0.5; }
+        const s = sq(i + 0.5 - tx) + sq(j + 0.5 - ty); if (s < bs) { bs = s; x = i + 0.5; y = j + 0.5; }
       }
     }
     const u = this.addUnit(d.id, b.owner, x, y); this.players[b.owner].stats.trained++; this.face(u, x - b.x, y - b.y, 1);
@@ -680,7 +680,7 @@ export class World {
     const n = this.n, cx = u.x | 0, cy = u.y | 0; let bd = Infinity, bx = u.x, by = u.y;
     for (let r = 1; r < 8 && bd === Infinity; r++) for (let j = cy - r; j <= cy + r; j++) for (let i = cx - r; i <= cx + r; i++) {
       if (i < 0 || j < 0 || i >= n || j >= n || this.nav.block[j * n + i] || Math.abs(this.height[j * n + i] - this.h(u.px, u.py)) > 1.2) continue;
-      const d = (i + 0.5 - u.x) ** 2 + (j + 0.5 - u.y) ** 2; if (d < bd) { bd = d; bx = i + 0.5; by = j + 0.5; }
+      const d = sq(i + 0.5 - u.x) + sq(j + 0.5 - u.y); if (d < bd) { bd = d; bx = i + 0.5; by = j + 0.5; }
     }
     u.x = bx; u.y = by; u.vx = u.vy = 0;
   }

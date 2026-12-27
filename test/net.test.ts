@@ -4,6 +4,8 @@ import WebSocket from 'ws';
 import { World } from '../src/sim/world.ts';
 // @ts-ignore plain JS module
 import { startRelay } from '../server/relay.mjs';
+// @ts-ignore plain JS module
+import { createHub } from '../server/rooms.mjs';
 
 class Peer { // a headless player speaking the real protocol
   ws!: WebSocket; w!: World; you = -1; room: any; seat: any; msgs: any[] = []; next = 0; sums = new Map<number, number>();
@@ -29,4 +31,11 @@ test('two players join by code, play in sync, drop, rejoin and finish', async ()
 });
 test('relay survives junk', async () => {
   const r = await startRelay(0, '127.0.0.1'); const p = new Peer(); try { await p.open(r.port, { t: 'join', code: { a: 1 } }); for (const m of ['{', '[]', 'null', '{"t":"start"}', '{"t":"slot","i":-1}', '{"t":"rejoin","code":5,"token":null}']) p.ws.send(m); p.send({ t: 'create', name: 5, map: '__proto__' }); await wait(() => p.room); for (const m of ['{"t":"slot","i":9,"kind":"ai"}', '{"t":"map","v":"constructor"}', '{"t":"cmds","c":5}', '{"t":"sum","n":1}']) p.ws.send(m); p.send({ t: 'slot', i: 1, kind: 'ai', lvl: 3 }); await wait(() => p.room.slots[1].kind === 'ai'); assert.equal(p.room.map, 'cinder'); p.send({ t: 'start' }); await wait(() => p.next > 3); } finally { p.ws.terminate(); await r.stop(); }
+});
+test('a room hosted by a player: fixed code, one room, version check, and an ending when the host leaves', async () => {
+  const hub = createHub({ makeCode: () => 'ABCDE', maxRooms: 1 }); const seat = () => { const got: any[] = [], c = hub.attach({ readyState: 1, send: (m: string) => got.push(JSON.parse(m)), close() {} }); return { got, say: (m: object) => c.message(JSON.stringify(m)), has: (t: string) => got.filter(m => m.t === t), closed: c.closed }; };
+  const a = seat(), b = seat(), c = seat(); a.say({ t: 'create', name: 'Ann', map: 'cinder', v: 'r1' }); assert.equal(a.has('room')[0].code, 'ABCDE');
+  c.say({ t: 'create', name: 'Cy', v: 'r1' }); assert.equal(c.has('room').length, 0, 'guests cannot open rooms'); c.say({ t: 'join', code: 'ABCDE', v: 'r2' }); assert.match(c.has('err').at(-1).m, /different version/);
+  b.say({ t: 'join', code: 'abcde', name: 'Bo', v: 'r1' }); b.say({ t: 'ready', v: true }); a.say({ t: 'start' }); assert.equal(b.has('start').length, 1); await wait(() => b.has('turn').length > 2);
+  a.say({ t: 'leave' }); hub.end('bye'); const w = new World(b.has('start')[0].setup); for (const t of b.has('turn')) { w.tick(t.c.map(([p, k]: any) => ({ p, c: k }))); w.tick([]); } assert.equal(w.winner, w.players[b.has('start')[0].you].team, 'the last turn carries the surrender'); assert.equal(b.has('closed')[0].m, 'bye'); assert.equal(b.got.at(-1).t, 'closed'); assert.equal(hub.rooms.size, 0);
 });

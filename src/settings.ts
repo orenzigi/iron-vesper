@@ -1,7 +1,7 @@
-export interface Settings { name: string; color: number; vol: number; music: number; quality: number; edge: boolean; relay: string; hints: boolean; bars: 0 | 1 | 2; keys: Record<string, string> }
+export interface Settings { name: string; color: number; vol: number; music: number; quality: number; edge: boolean; direct: boolean; relay: string; hints: boolean; bars: 0 | 1 | 2; keys: Record<string, string> }
 /** Served over https, where browsers refuse relays that are not wss://. */
 export const SECURE = globalThis.location?.protocol === 'https:';
-const D: Settings = { name: 'Commander', color: 1, vol: 0.7, music: 0.5, quality: 2, edge: true, relay: SECURE ? '' : 'ws://localhost:8787', hints: true, bars: 0, keys: {} };
+const D: Settings = { name: 'Commander', color: 1, vol: 0.7, music: 0.5, quality: 2, edge: true, direct: true, relay: SECURE ? '' : 'ws://localhost:8787', hints: true, bars: 0, keys: {} };
 /** When health bars show. Alt always shows them all. */
 export const BARS = ['Always', 'Damaged or selected', 'Selected only'];
 export const settings: Settings = (() => { try { const s = { ...D, ...JSON.parse(localStorage.getItem('iv') ?? '{}') }; s.keys = { ...s.keys }; return s; } catch { return { ...D, keys: {} }; } })();

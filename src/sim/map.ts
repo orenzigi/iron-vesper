@@ -1,4 +1,5 @@
 // Map construction. Heights live on grid vertices; a cell is walkable when its corners are nearly level.
+import { sq } from './data.ts';
 export interface MapData {
   id: string; name: string; n: number; h: Float32Array;
   starts: { x: number; y: number }[];
@@ -107,7 +108,7 @@ export function buildMap(id: string): MapData {
     if (e < 3) h[j * V + i] = 3.2 + (3 - e) * 1.2 + noise(i * 0.3, j * 0.3, 3) * 2.4;
   }
   // decorative rocks, kept off resources and starts
-  const far = (x: number, y: number, d: number) => m.bases.every(b => (b.x - x) ** 2 + (b.y - y) ** 2 > d * d);
+  const far = (x: number, y: number, d: number) => m.bases.every(b => sq(b.x - x) + sq(b.y - y) > d * d);
   for (let i = 0; i < n * 2; i++) {
     const x = 4 + hash2(i, 1, 5) * (n - 8), y = 4 + hash2(i, 2, 5) * (n - 8);
     if (far(x, y, 12)) m.props.push({ x, y, r: hash2(i, 3, 5) * 6.283, s: 0.4 + hash2(i, 4, 5) });

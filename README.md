@@ -20,12 +20,13 @@ The Mac build is not signed. On another Mac, the first launch has to be allowed 
 
 ## Play online
 
-Everyone in a match connects to the same relay, then one player creates a room and shares its 5-character code.
+One player opens **Play online**, creates a room and shares its 5-character code. Everyone needs the same version of the game; the browser version and the desktop app can play together.
 
-- **Same network:** Play online, "Run a relay on this computer". The screen shows the address the others enter.
-- **Over the internet:** run `server/relay.mjs` on any host that supports Node and WebSockets. It needs only the `ws` package and reads the port from `PORT` (default 8787). Players enter `wss://your-host` as the relay server. The browser version accepts only `wss://` relays.
+- **Direct (default):** players' computers connect straight to the host's, using WebRTC. The free public [PeerJS](https://peerjs.com) service introduces them, so there is no server to run. The match runs in the host's window: if the host leaves, it ends. Players in a room can see each other's IP address, and some strict networks block direct connections.
+- **Relay on the same network:** in the desktop app, choose Relay server, then "Run a relay on this computer". The screen shows the address the others enter.
+- **Relay over the internet:** run `server/relay.mjs` on any host that supports Node and WebSockets. It needs `server/rooms.mjs` and the `ws` package, and reads the port from `PORT` (default 8787). Players enter `wss://your-host` as the relay server. The browser version accepts only `wss://` relays.
 
-The relay only orders and forwards commands. Every client simulates the whole match, so a modified client could reveal the map. Matches are not cheat-proof.
+The host or relay only orders and forwards commands. Every client simulates the whole match, so a modified client could reveal the map. Matches are not cheat-proof.
 
 If a player drops, the match pauses for up to 45 seconds while their game reconnects. After that they forfeit.
 
@@ -47,7 +48,7 @@ Hotkeys follow StarCraft II's standard layout and can be changed under Settings,
 | `concepts` | Art review pages. With `npm run dev`, open `/concepts/game.html?v=infantry` (or `vehicles`, `air`, `base`, `melee`, `battle`, `icons`) |
 | `src/game.ts`, `src/main.ts` | Match input and HUD; menus and lobby |
 | `src/keys.ts` | Every hotkey and its place on the command card, StarCraft II defaults, and the hotkey editor |
-| `src/net`, `server` | Client connection and relay |
+| `src/net`, `server` | Connections. `server/rooms.mjs` holds the room logic shared by the relay and the player who hosts |
 | `electron` | Desktop shell |
 
 Balance lives in `src/sim/data.ts`. Simulation code must not use `Math.random`, the clock or trigonometry, or online matches will fall out of sync.

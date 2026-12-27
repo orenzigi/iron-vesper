@@ -20,15 +20,16 @@
     "ws": "^8.23.4"
   },
   "devDependencies": {
+    "@fontsource/barlow-condensed": "^5.3.1",
     "@types/node": "^26.6.12",
     "@types/three": "^0.188.0",
     "@types/ws": "^8.18.2",
     "electron": "^45.8.2",
     "electron-builder": "^26.18.0",
+    "peerjs": "^1.5.5",
+    "three": "^0.188.0",
     "typescript": "^7.1.2",
-    "vite": "^8.4.6",
-    "@fontsource/barlow-condensed": "^5.3.1",
-    "three": "^0.188.0"
+    "vite": "^8.4.6"
   },
   "build": {
     "appId": "game.ironvesper.desktop",

@@ -1,5 +1,5 @@
 // Computer commander. Plays by the same fog of war and commands as a human; only Warlord gets an income bonus.
-import { DEFS, TPS } from './data.ts';
+import { DEFS, TPS, sq } from './data.ts';
 import type { World, Ent, Cmd } from './world.ts';
 
 type P = { x: number; y: number };
@@ -59,8 +59,8 @@ export class AI {
       for (let y = cy - m; y < cy + s + m && !bad; y++) for (let x = cx - m; x < cx + s + m; x++) { const c = w.nav.cell(x, y); if (w.blds.length && w.nav.block[c] && !w.nav.terrain[c] || (m > 1 && !w.nav.terrain[c] && Math.abs(w.height[c] - h0) > 0.05)) { bad = true; break; } }
       if (bad) continue;
       // keep mining lanes open
-      const X = cx + s / 2, Y = cy + s / 2; for (const r of w.res) { const q = w.d2(r, a); if (q < 150 && (X - r.x) ** 2 + (Y - r.y) ** 2 < (s / 2 + 5.2) ** 2) { bad = true; break; } }
-      if (bad) continue; const d = (X - a.x) ** 2 + (Y - a.y) ** 2 + (id === 'hab' ? -d2c(X, Y, w.n) * 0.15 : 0); if (d < bs) { bs = d; best = { x: cx, y: cy }; }
+      const X = cx + s / 2, Y = cy + s / 2; for (const r of w.res) { const q = w.d2(r, a); if (q < 150 && sq(X - r.x) + sq(Y - r.y) < sq(s / 2 + 5.2)) { bad = true; break; } }
+      if (bad) continue; const d = sq(X - a.x) + sq(Y - a.y) + (id === 'hab' ? -d2c(X, Y, w.n) * 0.15 : 0); if (d < bs) { bs = d; best = { x: cx, y: cy }; }
       if (best && i > 40) break;
     }
     return best;
@@ -164,7 +164,7 @@ export class AI {
     const danger = foes.filter(e => B.some(b => w.d2(b, e) < 18 * 18)), dv = sum(danger);
     const force = army.filter(u => !this.raid.has(u.id)), mine = sum(force);
     const order = (l: Ent[], p: P, t: 'amove' | 'move' = 'amove') => {
-      const ids = l.filter(u => { const o = u.orders[0]; return !o ? w.d2(u, p) > 36 : (o.t !== t || (o.x - p.x) ** 2 + (o.y - p.y) ** 2 > 100); }).map(u => u.id);
+      const ids = l.filter(u => { const o = u.orders[0]; return !o ? w.d2(u, p) > 36 : (o.t !== t || sq(o.x - p.x) + sq(o.y - p.y) > 100); }).map(u => u.id);
       if (ids.length) this.do({ k: 'order', ids, t, x: p.x, y: p.y });
     };
     if (dv > 60) this.threat = w.tickN;
@@ -236,4 +236,4 @@ export class AI {
     return best ? { x: (best as P).x, y: (best as P).y } : { x: w.n / 2, y: w.n / 2 };
   }
 }
-const d2c = (x: number, y: number, n: number) => (x - n / 2) ** 2 + (y - n / 2) ** 2;
+const d2c = (x: number, y: number, n: number) => sq(x - n / 2) + sq(y - n / 2);
