@@ -1,0 +1,3 @@
+import { World } from '../src/sim/world.ts';
+const w = new World({ map: process.argv[2], seed: 1, players: [0, 1].map(i => ({ name: '', team: i, color: i, ai: 0 })) });
+for (let y = 0; y < w.n; y += 2) { let s = ''; for (let x = 0; x < w.n; x++) { const c = y * w.n + x, h = w.height[c]; s += w.nav.terrain[c] ? (h < 0 ? '~' : '#') : w.nav.block[c] ? (w.res.some(r => r.d.id === 'vent' && Math.abs(r.x - x - .5) < 1.5 && Math.abs(r.y - y - .5) < 1.5) ? 'V' : w.res.some(r => Math.abs(r.x - x - .5) < 1.1 && Math.abs(r.y - y - .5) < 1.1) ? '*' : 'H') : h > 2 ? '.' : h > 0.05 ? '/' : ' '; } console.log(s); }
